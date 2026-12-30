@@ -1,6 +1,8 @@
+import { SHOW_PERIOD, galaCues, rayVector, stagePosition } from './gala-score';
+
 const TAU = Math.PI * 2;
 const palettes = [
-  { shell: '#ffe4ac', core: ['#ff63ad', '#ffe283', '#ff76a4', '#fff4cd'] },
+  { shell: '#ffe4ac', core: ['#ef76b5', '#7ac8ff', '#69e9f0', '#ffe283', '#b8a0ff'] },
   { shell: '#ffc4ba', core: ['#ed6eac', '#92ece7', '#76baff', '#b8a0ff'] },
   { shell: '#91bdff', core: ['#7ac8ff', '#ff8acb', '#bd95ff', '#ffdc7e'] },
   { shell: '#ffcf9c', core: ['#98f1cc', '#f397cf', '#ffe7a1', '#c4baff'] },
@@ -33,7 +35,7 @@ function glow(ctx, x, y, radius, color, alpha = 1) {
 
 // On browsers without WebGL the layers are rasterised once per shell and
 // composited during flight. This keeps the fine sparks inexpensive on a phone.
-function createShell(palette, rng, withCore) {
+function createShell(palette, rng, withCore, pattern) {
   const size = 384;
   const radius = 173;
   const layer = surface(size, size);
@@ -41,13 +43,14 @@ function createShell(palette, rng, withCore) {
   light.translate(size / 2, size / 2);
   light.globalCompositeOperation = 'lighter';
   glow(light, 0, 0, radius * 1.08, palette.shell, .16);
-  const count = withCore ? 168 : 100;
+  const count = pattern ? 110 : withCore ? 230 : 250;
   for (let i=0; i<count; i++) {
     const angle=TAU*(i+rng()*.72)/count;
     const depth=rng()*(i%3 === 0 ? .96 : .53);
     const len=(.93+rng()*.08)*Math.sqrt(1-depth*depth);
-    const vx=Math.cos(angle)*len*radius, vy=Math.sin(angle)*len*radius;
-    const trail=.22+rng()*.33, dots=9+Math.round(rng()*5);
+    const [dx, dy] = pattern ? rayVector(pattern, i, count, rng) : [Math.cos(angle)*len, Math.sin(angle)*len];
+    const vx=dx*radius, vy=dy*radius;
+    const trail=pattern === "ring" ? .06 : .22+rng()*.33, dots=pattern === "ring" ? 3 : 9+Math.round(rng()*5);
     for(let j=0;j<dots;j++){
       const along=j/dots, d=1-trail*(1-along);
       light.globalAlpha=.15+.67*along;
@@ -59,7 +62,19 @@ function createShell(palette, rng, withCore) {
     light.fillStyle='#fff5de';
     light.fillRect(vx-.8,vy-1.3,1.7,2.9);
   }
-  if(withCore) {
+  if (pattern && withCore) {
+    for (let layer=0; layer<palette.core.length; layer++) {
+      const r = radius * (.25 + layer * .22);
+      for(let i=0;i<76;i++) {
+        const a=TAU*(i+rng()*.2)/76;
+        const x=r*Math.cos(a), y=r*Math.sin(a);
+        const color = palette.core[layer];
+        glow(light,x,y,4,color,.5);
+        light.fillStyle=color;
+        light.fillRect(x,y,2.2,2.2);
+      }
+    }
+  } else if(withCore) {
     for(let j=0;j<7;j++){
       const angle=j*TAU/6-.85+.25*rng();
       const offset=j===6?.035:.3+rng()*.135;
@@ -85,89 +100,91 @@ function createShell(palette, rng, withCore) {
   return layer;
 }
 
-function terrain(ctx, light, width, height, seed, kind) {
+function terrain(ctx, light, width, height, seed) {
   const rng = randomGenerator(seed);
-  const horizon = height * .84;
-  const step = Math.max(3.1, Math.min(width, height) / 136);
-  ctx.fillStyle = '#020207';
+  const shore = height * .88;
+  const deck = height * .854;
+  const unit = Math.max(.78, Math.min(width, height) / 380);
+  const stepX = 2.65 * unit;
+  const stepY = 3.1 * unit;
+  ctx.fillStyle = '#020308';
   ctx.fillRect(0, 0, width, height);
-  glow(ctx, width * .53, horizon * .86, height * .33, '#292435', .25);
-  for (let i = 0; i < 300; i++) {
-    ctx.fillStyle = `rgba(160,170,184,${.025 + rng() * .09})`;
-    ctx.fillRect(rng() * width, rng() * horizon * .82, .4 + rng() * 1.05, .6 + rng() * .65);
+  for (let i = 0; i < Math.round(width * height / 610); i++) {
+    ctx.fillStyle = `rgba(166,183,210,${.05 + rng() * .18})`;
+    ctx.fillRect(rng() * width, rng() * shore * .88, Math.min(1.2, unit), Math.min(1.2, unit));
   }
-  // Mountain ridges and foliage use a regular character grid. The corresponding
-  // warm layer is cached so the same marks can respond to flashes in the sky.
-  const glyphs = ['.', '+', ':', '-', ';', '*', ',', '·'];
-  ctx.font = light.font = `${step * 1.55}px monospace`;
+  ctx.font = light.font = `${stepY * 1.15}px monospace`;
   ctx.textBaseline = light.textBaseline = 'middle';
+  const glyphs = ['.', ':', '+', '.', '·'];
+  // Small layered facades give the shore a finely stippled urban silhouette.
   for (let layer = 0; layer < 3; layer++) {
-    const base = horizon - height * (.03 - layer * .008);
-    const amplitude = height * (.32 - layer * .077);
-    const ridge = (x) => {
-      const z = x / width;
-      const largePeak = Math.exp(-Math.pow((z - .77) / .16, 2));
-      const slope = .25 + .46 * largePeak + .20 * Math.sin(z * 10 + layer * 1.5 + seed * .033);
-      return base - amplitude * (slope + .11 * Math.sin(z * 31 + seed * .1) + .07 * Math.sin(z * 91 + layer));
-    };
-    const path = new Path2D();
-    path.moveTo(0, horizon);
-    for (let x = 0; x <= width + step; x += step) path.lineTo(x, ridge(x));
-    path.lineTo(width, horizon);
-    path.closePath();
-    ctx.fillStyle = ['#100f19', '#090b10', '#06070b'][layer];
-    ctx.fill(path);
-    light.save();
-    light.globalCompositeOperation = 'destination-out';
-    light.fill(path);
-    light.restore();
-    for (let x = 0; x < width; x += step) {
-      const top = ridge(x);
-      for (let y = Math.ceil(top / step) * step; y < horizon; y += step) {
-        const depth = (y - top) / Math.max(1, horizon - top);
-        const texture = (.55 + .28 * Math.sin(x * .13 + y * .06) + .17 * rng()) * (1 - depth * .46);
-        const glyph = glyphs[Math.floor(rng() * glyphs.length)];
-        const value = layer === 0 ? .8 : (layer === 1 ? .46 : .21);
-        ctx.fillStyle = `rgba(104,122,151,${texture * value * .46})`;
-        ctx.fillText(glyph, x, y);
-        light.fillStyle = `rgba(255,157,116,${Math.min(1, texture * value * 1.65)})`;
-        light.fillText(glyph, x, y);
+    let x = 0;
+    while (x < width) {
+      const buildingWidth = (4 + 5 * rng()) * unit;
+      const top = shore - height * (.044 + .064 * rng() ** 2 + (rng() > .89 ? .038 : 0));
+      ctx.fillStyle = '#060b13';
+      ctx.fillRect(x, top, buildingWidth, shore - top);
+      for (let row = top + stepY; row < shore; row += stepY) {
+        for (let col = x + unit; col < x + buildingWidth; col += stepX) {
+          if (rng() < .16) continue;
+          const gold = rng() < .21;
+          const mark = glyphs[Math.floor(rng() * glyphs.length)];
+          ctx.fillStyle = gold
+            ? `rgba(217,167,116,${.18 + .48 * rng()})`
+            : `rgba(131,163,194,${.16 + .48 * rng()})`;
+          ctx.fillText(mark, col, row);
+          light.fillStyle = gold ? 'rgba(255,200,137,.46)' : 'rgba(172,190,211,.28)';
+          light.fillText(mark, col, row);
+        }
       }
+      x += buildingWidth + unit * .5;
     }
   }
-  // A fine irregular treeline obscures the base of the illuminated mountains.
-  for (let i = 0; i < Math.ceil(width / 3); i++) {
-    const x = rng() * width;
-    const h = height * (.014 + Math.pow(rng(), 2) * .072);
-    ctx.fillStyle = '#08070b';
-    if ((kind === 'city' || kind === 'bridge') && x < width * .27) {
-      const w = step * (1 + rng() * 2);
-      ctx.fillRect(x, horizon - h, w, h);
-      for (let y = horizon - h + 3; y < horizon - 3; y += step * 1.6) {
-        if (rng() < .37) continue;
-        light.fillStyle = 'rgba(255,184,114,.45)';
-        light.fillRect(x + 1, y, 1.2, .7);
-      }
-    } else {
-      ctx.beginPath();
-      ctx.moveTo(x, horizon - h);
-      ctx.lineTo(x - h * .16, horizon);
-      ctx.lineTo(x + h * .18, horizon);
-      ctx.fill();
+  const drawLine = (a, b, color, thickness = .65) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = thickness * unit;
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(b[0], b[1]);
+    ctx.stroke();
+  };
+  for (const [tower, top] of [[.165, .778], [.835, .794]]) {
+    const tx = tower * width;
+    const ty = top * height;
+    drawLine([tx, ty], [tx, shore], 'rgba(159,187,207,.72)', 1.1);
+    drawLine([tx + unit * 1.5, ty + unit * 2], [tx + unit * 1.5, shore], 'rgba(133,168,198,.43)', .5);
+    glow(ctx, tx, ty, unit * 4.2, '#e7c89c', .37);
+    for (let i = 0; i < 12; i++) {
+      const extent = width * (.025 + .029 * i);
+      const cableY = ty + unit * i * .2;
+      drawLine([tx, cableY], [tx - extent, deck], 'rgba(126,156,184,.35)');
+      drawLine([tx, cableY], [tx + extent, deck], 'rgba(126,156,184,.35)');
     }
   }
-  ctx.fillStyle = '#07060a';
-  ctx.fillRect(0, horizon, width, height - horizon);
-  for (let y = horizon + step * .5; y < height; y += step * .72) {
-    for (let x = 0; x < width; x += step * (1 + rng() * 1.45)) {
-      const alpha = .05 + rng() * .22;
-      ctx.fillStyle = `rgba(128,133,163,${alpha})`;
-      ctx.fillRect(x, y, step * (.2 + rng() * .8), Math.max(.6, step * .16));
+  drawLine([0, deck], [width, deck], 'rgba(169,189,207,.59)', .72);
+  drawLine([0, deck + unit * 2.3], [width, deck + unit * 2.3], 'rgba(118,151,173,.35)', .6);
+  for (let x = 0; x < width; x += stepX) {
+    ctx.fillStyle = rng() < .25 ? '#dfc098' : '#a0b9cc';
+    ctx.globalAlpha = .20 + rng() * .48;
+    ctx.fillRect(x, deck - unit * .5, unit, unit);
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#04070c';
+  ctx.fillRect(0, shore, width, height - shore);
+  for (let row = shore + stepY * .45; row < height; row += stepY * .7) {
+    for (let col = 0; col < width; col += stepX * (.6 + rng() * 1.35)) {
+      const gold = rng() < .2;
+      const opacity = .06 + .40 * rng() ** 2;
+      ctx.fillStyle = gold
+        ? `rgba(211,154,91,${opacity})`
+        : `rgba(113,145,174,${opacity})`;
+      ctx.fillRect(col, row, stepX * (.25 + rng() * 1.5), Math.max(.55, unit * .64));
     }
   }
 }
 
-export function animateSky(canvas, backdrop, seed, kind) {
+export function animateSky(canvas, backdrop) {
+  const seed = 1;
   const landscape = backdrop.getContext('2d');
   const ctx = canvas.getContext('2d');
   const rng = randomGenerator(1355 + seed * 77);
@@ -201,33 +218,71 @@ export function animateSky(canvas, backdrop, seed, kind) {
     const mistRng = randomGenerator(seed * 179 + 269);
     for (let i = 0; i < 65; i++) {
       const x = width * mistRng();
-      const y = height * (.59 + mistRng() * .18 + .055 * Math.sin(x / width * 9));
+      const y = height * (.63 + mistRng() * .12 + .055 * Math.sin(x / width * 9));
       const radius = height * (.035 + mistRng() * .075);
-      glow(smokeContext, x, y, radius, i % 3 ? '#c97672' : '#c45281', .035 + mistRng() * .045);
+      glow(smokeContext, x, y, radius, '#59718d', .009 + mistRng() * .012);
     }
     illuminated.width = canvas.width;
     illuminated.height = canvas.height;
     light.setTransform(dpr, 0, 0, dpr, 0, 0);
     landscape.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    horizon = height * .84;
-    terrain(landscape, light, width, height, seed, kind);
+    horizon = height * .88;
+    terrain(landscape, light, width, height, seed);
   }
 
-  // Break times, centers, diameters and colors use the same twelve-second
-  // score as the GPU renderer.
+  // Mirror the opening and all subsequent acts from the shared stage score.
+  const showPalettes = [...palettes];
+  const rgb = color => '#' + color.map(value => Math.round(value * 255).toString(16).padStart(2,'0')).join('');
+  const paletteKeys = new Map();
+  const extendedScore = galaCues.map(([start,x,y,size,color,core,secondary,speed,pattern,origin,duration]) => {
+    const key = [color, core].flat(2).join(',');
+    if (!paletteKeys.has(key)) {
+      paletteKeys.set(key, showPalettes.length);
+      showPalettes.push({shell:rgb(color),core:core.map(rgb)});
+    }
+    return [start,x,y,size*2,paletteKeys.get(key),core.length>0,secondary,speed,pattern,origin,duration];
+  });
   const score = [
-    [1.07,.315,.386,.59,1,true],[1.58,.64,.281,.606,0,true],
-    [2.47,.19,.195,.224,0,false],[3.11,.49,.32,.754,2,true],
-    [4.16,.18,.46,.338,1,false],[4.41,.80,.421,.294,0,false],
-    [6.84,.49,.347,.806,0,true],[7.97,.83,.292,.182,2,false],
-    [9.27,.33,.407,.362,1,true],[9.67,.69,.322,.39,0,true],
+    [3.42,.50,.425,.65,0,true,false,.81],
+    [6.36,.50,.425,.864,0,false,true,.44],
+    ...Array.from({length:21}, (_,index) => {
+      const angle = TAU * index / 21 + .09 * Math.sin(index * 2.3);
+      const radius = .303 + .022 * Math.sin(index * 4.9);
+      return [
+        5.42 + .63 * (index % 5) / 4,
+        .50 + Math.cos(angle) * radius,
+        .425 + Math.sin(angle) * radius * .95,
+        2 * (.052 + .014 * Math.sin(index * 7.4)),
+        0,false,true,1.16
+      ];
+    }),
+    ...extendedScore
   ];
   const cache = new Map();
-  const shellData=score.map(([start,x,y,size,palette,withCore])=>{
-    const key=palette*2+Number(withCore);
-    if(!cache.has(key)) cache.set(key,createShell(palettes[palette],rng,withCore));
-    return {start,x,y,size,palette,shape:cache.get(key),duration:3.3};
+  const shellData=score.map(([start,x,y,size,palette,withCore,secondary,speed,pattern,origin=x,launchDuration=3.42], idx)=>{
+    const key=palette+":"+withCore+":"+pattern;
+    if(!cache.has(key)) cache.set(key,createShell(showPalettes[palette],rng,withCore,pattern));
+    const sRng = randomGenerator(5101 + idx * 919);
+    const sparkCount = Math.round(5 + size * 112);
+    const sparks = Array.from({ length: sparkCount }, (_, i) => {
+      const a = sRng() * TAU;
+      const spread = .28 + .84 * Math.sqrt(sRng());
+      const [vx,vy] = pattern ? rayVector(pattern, i, sparkCount, sRng) : [Math.cos(a)*spread, Math.sin(a)*spread-.08*sRng()];
+      return {
+        vx,
+        vy,
+        grav: pattern === 'ring' ? .04 + .03 * sRng() : .12 + .13 * sRng(),
+        drag: 1.9 + 1.0 * sRng(),
+        life: pattern && pattern !== "willow" ? 2.1 + 1.2 * sRng() : 3.1 + 1.65 * sRng(),
+        trail: pattern === "ring" ? .10 : .55 + .45 * sRng(),
+        phase: sRng() * TAU,
+        wind: (sRng() - .5) * .018,
+        size: 1.1 + 1.7 * sRng(),
+        gold: (!pattern || pattern === "willow") && sRng() < .58,
+      };
+    });
+    return {start,x,y,size,palette,secondary,speed,pattern,origin,launchDuration,shape:cache.get(key),sparks,duration:4.85};
   });
 
   function frame(now) {
@@ -235,24 +290,25 @@ export function animateSky(canvas, backdrop, seed, kind) {
     const dt = lastTime ? (now - lastTime) / 1000 : 0;
     lastTime = now;
     elapsed += dt;
-    const t=elapsed%12.003;
+    const t=elapsed%SHOW_PERIOD;
     shells=shellData.map(shell=>{
       let age=t-shell.start;
-      if(age< -1.2) age+=12.003;
+      if(age< -shell.launchDuration) age+=SHOW_PERIOD;
+      if(age>=0) age*=shell.speed;
       return {...shell,age};
-    }).filter(shell=>shell.age>=-1.2 && shell.age<shell.duration);
+    }).filter(shell=>shell.age>=(shell.secondary ? 0 : -shell.launchDuration) && shell.age<shell.duration);
     ctx.clearRect(0,0,width,height);
     ctx.globalCompositeOperation='source-over';
     const base=Math.min(width,height*.95);
-    const shellX=shell=>width*.5+(shell.x-.5)*base;
+    const shellX=shell=>stagePosition(shell.x,shell.size/2,width,height,Boolean(shell.pattern));
     let illumination = 0;
     for (const shell of shells) {
       const age = shell.age;
       if (age < 0) continue;
-      const brightness = Math.min(1, age * 4) * Math.pow(1 - age / shell.duration, .6);
-      illumination += brightness * .41;
-      glow(ctx, shellX(shell), height * (.65 + .05 * Math.sin(shell.x * 5)), height * .29, '#ea7667', brightness * .52);
-      glow(ctx, shellX(shell), height * .72, height * .14, '#b94e67', brightness * .23);
+      const brightness = Math.min(1, age * 5) * Math.pow(1 - age / shell.duration, .7);
+      illumination += brightness * shell.size * .20;
+      glow(ctx, shellX(shell), height * (.65 + .05 * Math.sin(shell.x * 5)), height * .29, '#a89480', brightness * shell.size * .11);
+      glow(ctx, shellX(shell), height * .72, height * .14, '#716a64', brightness * shell.size * .065);
     }
     ctx.globalAlpha = Math.min(.95, illumination * .88);
     ctx.drawImage(smoke, 0, 0, width, height);
@@ -264,25 +320,62 @@ export function animateSky(canvas, backdrop, seed, kind) {
       const x = shellX(shell);
       const y = shell.y * height;
       if (age < 0) {
-        
-        const progress = 1 + age / 1.2;
+        const progress = 1 + age / shell.launchDuration;
+        const originX = stagePosition(shell.origin,0,width,height,Boolean(shell.pattern));
+        const rocketX = originX + (x-originX)*progress;
         const rocketY = horizon + (y - horizon) * progress;
-        ctx.fillStyle = 'rgba(255,223,160,.8)';
-        for (let j = 0; j < 14; j++) {
-          ctx.globalAlpha = (1 - j / 14) * .8;
-          ctx.fillRect(x + Math.sin(j * 2.25) * 1.3, rocketY + j * 3.5, 1.4, 1.7);
+        ctx.fillStyle = 'rgba(255,223,160,.9)';
+        for (let j = 0; j < 18; j++) {
+          ctx.globalAlpha = (1 - j / 18) * .85;
+          ctx.fillRect(rocketX + (originX-x)*j*.006 + Math.sin(j * 2.25 + elapsed * 18) * 1.6, rocketY + j * 3.6, 1.4 + (1 - j / 18), 2.1);
         }
         ctx.globalAlpha = 1;
         continue;
       }
       const radius = shell.size * base / 2;
-      const alpha = Math.min(1, age * 5) * Math.pow(1 - age / shell.duration, .7);
-      glow(ctx, x, y + radius * .2, radius * 1.65, palettes[shell.palette].shell, alpha * .16);
+      const alpha = Math.min(1, age * 6) * Math.max(0, 1 - Math.pow(age / shell.duration, 1.15));
+      glow(ctx, x, y + radius * .2, radius * 1.55, showPalettes[shell.palette].shell, alpha * .18);
       ctx.globalCompositeOperation = 'screen';
-      const diameter=2*radius*(384/346)*(1-Math.exp(-age*2.5));
-      const drop=.019*age*age*radius;
-      ctx.globalAlpha=alpha;
+      const diameter=2*radius*(384/346)*(1-Math.exp(-age*2.6));
+      const ky = .85;
+      const dropTime = Math.max(0, age - .72);
+      const fallFactor = (ky * dropTime - (1 - Math.exp(-ky * dropTime))) / (ky * ky);
+      const drop = height * .09 * fallFactor;
+      ctx.globalAlpha=alpha * Math.max(0, 1 - Math.max(0, age - 2.1) / 1.6);
       ctx.drawImage(shell.shape,x-diameter/2,y-diameter/2+drop,diameter,diameter);
+      // Dynamic curved weeping sparks cascading all the way down toward the ground/horizon.
+      const shellCol = showPalettes[shell.palette].shell;
+      ctx.lineCap = 'round';
+      for (const s of shell.sparks) {
+        if (age >= s.life) continue;
+        const p = age / s.life;
+        const decay = 1 - Math.max(0, (p - .38) / .62);
+        const twinkle = .5 + .5 * Math.sin(s.phase + age * 15);
+        const lag = Math.min(s.trail, age * .82);
+        const pos = (at) => {
+          const r = 1 - Math.exp(-s.drag * at);
+          const dropTime = Math.max(0, at - .72);
+          const f = (ky * dropTime - (1 - Math.exp(-ky * dropTime))) / (ky * ky);
+          return [x + radius * s.vx * r + height * s.wind * at, y + radius * s.vy * r + height * s.grav * f];
+        };
+        const [hx, hy] = pos(age);
+        if (hy > horizon + 2) continue;
+        const groundFade = Math.min(1, Math.max(0, (horizon - hy) / (height * .05)));
+        const [mx, my] = pos(Math.max(0, age - lag * .45));
+        const [tx, ty] = pos(Math.max(0, age - lag));
+        ctx.strokeStyle = s.gold ? '#ffd285' : shellCol;
+        ctx.lineWidth = s.size * (.6 + .4 * decay);
+        ctx.globalAlpha = decay * groundFade * .52;
+        ctx.beginPath();
+        ctx.moveTo(tx, Math.min(ty, horizon));
+        ctx.quadraticCurveTo(mx, Math.min(my, horizon), hx, hy);
+        ctx.stroke();
+        ctx.fillStyle = twinkle > .65 ? '#fff8e2' : (s.gold ? '#ffbe61' : shellCol);
+        ctx.globalAlpha = decay * groundFade * (.45 + .55 * twinkle);
+        ctx.beginPath();
+        ctx.arc(hx, hy, s.size * (.65 + .45 * twinkle), 0, TAU);
+        ctx.fill();
+      }
       ctx.globalAlpha=1;
       ctx.globalCompositeOperation = 'source-over';
     }
@@ -306,8 +399,8 @@ export function animateSky(canvas, backdrop, seed, kind) {
       if (age < 0) continue;
       const strength = Math.min(1, age * 4) * Math.pow(1 - age / shell.duration, .6);
       const center = shellX(shell);
-      glow(ctx, center, horizon + waterHeight * .48, waterHeight * 1.4, palettes[shell.palette].shell, strength * .22);
-      ctx.fillStyle = palettes[shell.palette].shell;
+      glow(ctx, center, horizon + waterHeight * .48, waterHeight * 1.4, showPalettes[shell.palette].shell, strength * .22);
+      ctx.fillStyle = showPalettes[shell.palette].shell;
       ctx.beginPath();
       for (let y = horizon + 2; y < height; y += waterSpacing * .68) {
         const p = (y - horizon) / waterHeight;

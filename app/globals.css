@@ -8,12 +8,11 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body { overflow: hidden; }
-button, select { font: inherit; }
 
 .showcase {
   position: relative;
   width: 100%;
-  height: 100svh;
+  height: 100dvh;
   overflow: hidden;
   isolation: isolate;
   background: #020207;
@@ -28,77 +27,4 @@ button, select { font: inherit; }
 }
 
 .landscape { z-index: 0; }
-.landmark {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 15.75%;
-  width: 100%;
-  height: 30%;
-  z-index: 1;
-  opacity: .36;
-  pointer-events: none;
-}
-.fireworks { z-index: 2; }
-
-.controls-toggle {
-  position: absolute;
-  z-index: 3;
-  top: max(14px, env(safe-area-inset-top));
-  right: max(16px, env(safe-area-inset-right));
-  border: 1px solid rgba(245, 225, 205, .16);
-  border-radius: 5px;
-  padding: 7px 12px;
-  background: rgba(4, 4, 8, .65);
-  color: #d0bcae;
-  font-size: 11px;
-  cursor: pointer;
-  transition: opacity .18s, border-color .18s;
-  opacity: .65;
-}
-.controls-toggle:hover, .controls-toggle:focus-visible { opacity: 1; }
-
-.location {
-  position: absolute;
-  z-index: 3;
-  left: max(18px, env(safe-area-inset-left));
-  bottom: max(18px, env(safe-area-inset-bottom));
-  width: min(340px, calc(100% - 36px));
-  padding: 12px 13px;
-  background: rgba(5, 3, 8, .78);
-  border: 1px solid rgba(245, 225, 205, .17);
-  border-radius: 6px;
-}
-.location-name {
-  margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #f6e4d8;
-}
-.location-name span { color: #a79394; font-size: 11px; font-weight: 400; }
-.location-controls { display: flex; gap: 6px; }
-.location-controls select, .location-controls button {
-  height: 33px;
-  min-width: 0;
-  border: 1px solid rgba(245, 225, 205, .24);
-  border-radius: 3px;
-  background: #171016;
-  color: #e4d1c7;
-}
-.location-controls select { flex: 1; padding: 0 6px; font-size: 11px; cursor: pointer; }
-.location-controls button { flex: 0 0 35px; cursor: pointer; }
-.location-controls button:hover, .location-controls select:hover { border-color: #b89577; }
-button:focus-visible, select:focus-visible { outline: 2px solid #f0c28d; outline-offset: 2px; }
-
-@media (min-width: 900px) {
-  .location { left: 30px; bottom: 30px; }
-  .controls-toggle { top: 22px; right: 30px; }
-}
-
-/* The shoreline engraving sits in front of the rendered mountains. */
-.landmark { z-index: 2; left: 4%; bottom: 14.7%; width: 23%; height: 14%; opacity: .65; }
 .fireworks { z-index: 1; }
-@media (hover: hover) {
-  .controls-toggle[aria-expanded="false"]:not(:hover):not(:focus-visible) { animation: quiet-menu 4s forwards; }
-  @keyframes quiet-menu { 0%,60% { opacity:.7; } 100% { opacity:.25; } }
-}

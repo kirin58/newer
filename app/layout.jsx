@@ -1,8 +1,8 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "SIAM / AFTERGLOW — คืนที่ฟ้าทั้งประเทศสว่างไสว",
-  description: "ชมพลุ ASCII แบบเรียลไทม์เหนือสถานที่เด่นจากทั่วประเทศไทย",
+  title: "SIAM / AFTERGLOW — คืนที่ท้องฟ้าสว่างไสว",
+  description: "ชมพลุ ASCII แบบเรียลไทม์เหนือสะพานและแม่น้ำยามค่ำคืน",
 };
 
 export default function RootLayout({ children }) {
