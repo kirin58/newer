@@ -1,5 +1,5 @@
 // Shared stage score. All distances are fractions of the available sky.
-export const SHOW_PERIOD = 88;
+export const SHOW_PERIOD = 101;
 const TAU = Math.PI * 2;
 const gold = [1, .84, .61], amber = [1, .64, .31];
 const rose = [1, .30, .52], icy = [.34, .68, 1];
@@ -73,7 +73,17 @@ for (let i = 0; i < 7; i++) {
 mirror(77.7, .31, .34, .20, gold, 'willow', { speed: .77, secondary: true });
 add(78.45, .5, .365, .42, gold, 'willow', { speed: .70, secondary: true });
 
-export const galaCues = cues.sort((a, b) => a[0] - b[0]);
+const droneAccompaniment = [
+  [67.6, .22, .53, .13, icy, [], false, 1.05, 'palm', .10, 1.3],
+  [68.15, .78, .53, .13, rose, [], false, 1.05, 'palm', .90, 1.3],
+  [70.5, .18, .48, .15, emerald, [pearl], false, 1.1, 'ring', .18, 1.25],
+  [71.5, .82, .48, .15, violet, [lemon], false, 1.1, 'ring', .82, 1.25],
+  [73.6, .29, .54, .18, gold, [], false, .9, 'willow', .20, 1.4],
+  [74.0, .71, .54, .18, gold, [], false, .9, 'willow', .80, 1.4],
+  [76.3, .5, .52, .18, rose, [emerald, icy], false, 1.1, 'chrysanthemum', .5, 1.2],
+];
+export const galaCues = [...cues.map(cue => cue[0] >= 67 ? [cue[0] + 13, ...cue.slice(1)] : cue), ...droneAccompaniment]
+  .sort((a, b) => a[0] - b[0]);
 
 // Projection spreads low and small shells over the bridge on wide displays,
 // and keeps the large circular shells within the visible sky on narrow ones.

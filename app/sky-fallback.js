@@ -183,7 +183,7 @@ function terrain(ctx, light, width, height, seed) {
   }
 }
 
-export function animateSky(canvas, backdrop) {
+export function animateSky(canvas, backdrop, onTime = () => {}) {
   const seed = 1;
   const landscape = backdrop.getContext('2d');
   const ctx = canvas.getContext('2d');
@@ -291,6 +291,7 @@ export function animateSky(canvas, backdrop) {
     lastTime = now;
     elapsed += dt;
     const t=elapsed%SHOW_PERIOD;
+    onTime(t);
     shells=shellData.map(shell=>{
       let age=t-shell.start;
       if(age< -shell.launchDuration) age+=SHOW_PERIOD;

@@ -11,7 +11,7 @@ const STRIDE = 16;
 
 // One ascending shell blooms into colorful flowers, followed by a ring of
 // small champagne breaks. Its final golden crown slowly falls into rain.
-const cues = [
+export const cues = [
   [3.42, .50, .425, .325, GOLD, [PINK, BLUE, MINT, LEMON, LILAC, MINT], false, .81],
   [6.36, .50, .425, .432, GOLD, [], true, .44],
   ...Array.from({ length: 21 }, (_, index) => {
@@ -241,7 +241,7 @@ function program(gl, vertex, fragment, resources) {
   return {p,attrs,u:uniforms};
 }
 
-export function animateSky(canvas, backdrop) {
+export function animateSky(canvas, backdrop, onTime = () => {}) {
   const seed = 1;
   let disposed=false, frameId=0, fallbackStop, resizeHandler, onVisibility;
   const resources=[];
@@ -253,7 +253,7 @@ export function animateSky(canvas, backdrop) {
     replacement.setAttribute("aria-hidden","true");
     canvas.after(replacement);
     canvas.style.visibility="hidden";
-    const stop=canvasFallback(replacement,backdrop);
+    const stop=canvasFallback(replacement,backdrop,onTime);
     fallbackStop=()=>{stop();replacement.remove();canvas.style.visibility="";};
   }
   function lost(event){
@@ -354,6 +354,7 @@ export function animateSky(canvas, backdrop) {
       if(previous) time+=(now-previous)/1000;
       previous=now;
       const t=time%PERIOD;
+      onTime(t);
       const radiusScale=Math.min(width,height*.95);
       const left=[0,0,0], right=[0,0,0];
       gl.bindFramebuffer(gl.FRAMEBUFFER,sparks.fbo);
