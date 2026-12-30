@@ -50,7 +50,8 @@ function createShell(palette, rng, withCore, pattern) {
     const len=(.93+rng()*.08)*Math.sqrt(1-depth*depth);
     const [dx, dy] = pattern ? rayVector(pattern, i, count, rng) : [Math.cos(angle)*len, Math.sin(angle)*len];
     const vx=dx*radius, vy=dy*radius;
-    const trail=pattern === "ring" ? .06 : .22+rng()*.33, dots=pattern === "ring" ? 3 : 9+Math.round(rng()*5);
+    const crisp = pattern === 'ring' || pattern === 'doubleRing' || pattern === 'heart' || pattern === 'star' || pattern === 'flower';
+    const trail = crisp ? .06 : .22 + rng() * .33, dots = crisp ? 3 : 9 + Math.round(rng() * 5);
     for(let j=0;j<dots;j++){
       const along=j/dots, d=1-trail*(1-along);
       light.globalAlpha=.15+.67*along;
@@ -269,17 +270,19 @@ export function animateSky(canvas, backdrop, onTime = () => {}) {
       const a = sRng() * TAU;
       const spread = .28 + .84 * Math.sqrt(sRng());
       const [vx,vy] = pattern ? rayVector(pattern, i, sparkCount, sRng) : [Math.cos(a)*spread, Math.sin(a)*spread-.08*sRng()];
+      const crisp = pattern === 'ring' || pattern === 'doubleRing' || pattern === 'heart' || pattern === 'star' || pattern === 'flower';
+      const longFall = pattern === 'willow' || pattern === 'waterfall' || pattern === 'grandFinale';
       return {
         vx,
         vy,
-        grav: pattern === 'ring' ? .04 + .03 * sRng() : .12 + .13 * sRng(),
-        drag: 1.9 + 1.0 * sRng(),
-        life: pattern && pattern !== "willow" ? 2.1 + 1.2 * sRng() : 3.1 + 1.65 * sRng(),
-        trail: pattern === "ring" ? .10 : .55 + .45 * sRng(),
+        grav: pattern === 'waterfall' ? .21 + .09 * sRng() : crisp ? .04 + .03 * sRng() : .12 + .13 * sRng(),
+        drag: crisp ? 2.4 : 1.9 + 1.0 * sRng(),
+        life: pattern && !longFall ? 2.1 + 1.2 * sRng() : 3.4 + 1.45 * sRng(),
+        trail: crisp ? .10 : .55 + .45 * sRng(),
         phase: sRng() * TAU,
         wind: (sRng() - .5) * .018,
-        size: 1.1 + 1.7 * sRng(),
-        gold: (!pattern || pattern === "willow") && sRng() < .58,
+        size: (pattern === 'grandFinale' ? 1.45 : 1.1) + 1.7 * sRng(),
+        gold: (!pattern || longFall) && sRng() < .58,
       };
     });
     return {start,x,y,size,palette,secondary,speed,pattern,origin,launchDuration,shape:cache.get(key),sparks,duration:4.85};

@@ -11,11 +11,11 @@ export default function Home() {
 
   useEffect(() => {
     const audio = createFireworkAudio(cues);
-    const bgm = new Audio("/race-with-life.m4a");
+    const bgm = new Audio("/show-music.m4a");
     bgm.loop = true;
     bgm.preload = "auto";
-    // The track is mastered loud (RMS ~0.35), so keep it balanced under booms and crackles.
-    bgm.volume = 0.36;
+    // Mastered to 390s at balanced RMS (0.22) to match SHOW_PERIOD and sit cleanly under fireworks.
+    bgm.volume = 0.42;
     bgm.setAttribute("playsinline", "");
     let disposed = false;
 

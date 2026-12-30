@@ -102,7 +102,9 @@ export function createDrones(canvas) {
   }
 
   let width = 0, height = 0;
-  const interval = SHOW_PERIOD / forms.length;
+  // Cycle smoothly 4 times across the 6.5-minute show (~10.8s per formation).
+  const dronePeriod = SHOW_PERIOD / 4;
+  const interval = dronePeriod / forms.length;
   return t => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (width !== w || height !== h) {
@@ -114,10 +116,11 @@ export function createDrones(canvas) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     ctx.clearRect(0, 0, width, height);
-    const index = Math.floor(t / interval) % forms.length;
+    const localT = t % dronePeriod;
+    const index = Math.floor(localT / interval) % forms.length;
     const current = forms[index];
     const next = forms[(index + 1) % forms.length];
-    const age = t % interval;
+    const age = localT % interval;
     const progress = smooth((age - interval + 2.2) / 2.2);
     // Leave the central sky open for the largest fireworks.
     const size = Math.min(width * .90 / 720, height * .21 / 180);
@@ -310,6 +313,18 @@ export function createFireworkAudio(cues, onStatus = () => {}) {
       const at = audio.currentTime + .025;
       play(boom, at, volume, 1.15 - weight * .85 + Math.random() * .12, x);
       play(crackle, at + .10, .40 + volume * .42, .83 + Math.random() * .25, x);
+      const isGrandFinale = bursts.some(event => event.pattern === "grandFinale");
+      if (isGrandFinale) {
+        // Massive stereo layered thunder & extended rain shimmer for the final colossal shell.
+        play(boom, at + .03, 1.0, .62, .25);
+        play(boom, at + .07, 1.0, .54, .75);
+        play(boom, at + .16, .88, .48, .50);
+        play(crackle, at + .35, .85, .82, .35);
+        play(crackle, at + .78, .75, .70, .65);
+        play(crackle, at + 1.35, .62, .62, .50);
+        play(crackle, at + 2.05, .48, .55, .45);
+        return;
+      }
       if (weight > .28 || bursts.some(event => event.pattern === "crackle" || event.pattern === "willow")) {
         play(crackle, at + .48, volume * .48, .66 + Math.random() * .20, x);
       }

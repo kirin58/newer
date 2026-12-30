@@ -50,36 +50,157 @@ function constellation(cue, index) {
     );
   }
 
+  // Bespoke colossal multi-stage grand finale shell: enormous golden weeping dome,
+  // rainbow floral/ring core, mid-air splitting crossettes, and dense kamuro stardust.
+  if (pattern === 'grandFinale') {
+    const fPhase = rng() * TAU;
+    // Layered incandescent flash core.
+    point(0, 0, 1, .55, [1, .98, .90], 3, 0, 0, 165, 0, 2.2, 0, rng(), fPhase);
+    point(0, 0, 1, .95, GOLD, 3, 0, 0, 125, .02, 2.0, 0, rng(), fPhase + 1.1);
+    point(0, 0, 1, 1.35, AMBER, 3, 0, 0, 88, .05, 1.8, 0, rng(), fPhase + 2.3);
+
+    // Enormous outer 3D golden brocade dome with long silky weeping trails.
+    const domeCount = 360;
+    for (let i = 0; i < domeCount; i++) {
+      const a = TAU * (i + rng() * .72) / domeCount;
+      const z = rng() * (i % 2 === 0 ? .98 : .62);
+      const len = Math.sqrt(1 - z * z) * (.86 + rng() * .20);
+      const vx = Math.cos(a) * len, vy = Math.sin(a) * len - .05 * rng();
+      const life = 3.6 + rng() * 1.15;
+      const grav = .14 + .12 * rng();
+      const drag = 1.65 + .85 * rng();
+      const trailLen = 1.15 + .55 * rng();
+      const wind = rng(), phase = rng() * TAU;
+      const color = i % 7 === 0 ? mixRgb(PEARL, GOLD, .35) : mixRgb(GOLD, AMBER, rng() * .42);
+      const steps = 18;
+      for (let j = 0; j < steps; j++) {
+        const tail = j / steps;
+        point(vx, vy, tail, life, color, 0, 0, 0, 2.7 + tail * 2.5, grav, drag, trailLen, wind, phase);
+      }
+      point(vx, vy, 1, life, color, i % 3 === 0 ? 2 : 4, 0, 0, 5.8 + rng() * 3.2, grav, drag, trailLen, wind, phase);
+
+      // Every 5th main ray bursts into a fanning secondary crossette shower mid-flight.
+      if (i % 5 === 0) {
+        const splitAt = .65 + rng() * .85;
+        for (let s = -2; s <= 2; s++) {
+          point(vx, vy, 1, Math.min(4.75, splitAt + 2.1 + rng() * .7),
+            i % 10 === 0 ? PEARL : GOLD, 5,
+            s * .034 + (rng() - .5) * .012, splitAt, 4.4 + rng() * 2.6,
+            grav + .05, drag, 0, wind, phase + s * 1.5);
+        }
+      }
+    }
+
+    // Concentric rainbow rings blooming inside the giant golden dome.
+    for (let layer = 0; layer < colors.length; layer++) {
+      const r = .20 + layer * .115;
+      const ringCount = 68 + layer * 16;
+      const rgb = colors[layer];
+      for (let i = 0; i < ringCount; i++) {
+        const a = TAU * (i + rng() * .25) / ringCount;
+        const vx = Math.cos(a) * r, vy = Math.sin(a) * r;
+        const wind = rng(), phase = rng() * TAU;
+        const life = 2.6 + rng() * 1.25;
+        const grav = .055 + .04 * rng();
+        for (let j = 0; j < 4; j++) {
+          point(vx, vy, j / 4, life, rgb, 0, 0, 0, 2.1 + j * .6, grav, 2.3, .28, wind, phase);
+        }
+        point(vx, vy, 1, life, rgb, i % 4 === 0 ? 2 : 1, 0, 0, 5.4 + rng() * 2.6, grav, 2.3, .28, wind, phase);
+      }
+    }
+
+    // Inner petal rosette clusters arranged symmetrically inside the dome.
+    for (let j = 0; j < 6; j++) {
+      const a = j * TAU / 6 - .52;
+      const ox = .34 * Math.cos(a), oy = .34 * Math.sin(a);
+      const rgb = colors[j % colors.length];
+      point(0, 0, 1, 1.5, rgb, 3, ox, oy, 56, .06, 2.3, 0, rng(), rng() * TAU);
+      for (let k = 0; k < 44; k++) {
+        const theta = k * 2.39996 + rng() * .3;
+        const dist = .17 * Math.sqrt(1 - (2 * (k + .5) / 44 - 1) ** 2) * (.85 + .18 * rng());
+        point(Math.cos(theta) * dist, Math.sin(theta) * dist, 1, 2.9 + rng() * 1.1,
+          rgb, k % 4 === 0 ? 2 : (k % 5 === 0 ? 4 : 1), ox, oy, 4.6 + 2.8 * rng(),
+          .08 + .04 * rng(), 2.2, 0, rng(), rng() * TAU);
+      }
+    }
+
+    // Dense kamuro gold & pearl stardust cloud slowly raining all the way to the river.
+    for (let i = 0; i < 3200; i++) {
+      const a = rng() * TAU, r = Math.sqrt(rng()) * 1.02;
+      const vx = Math.cos(a) * r, vy = Math.sin(a) * r;
+      const life = 2.0 + rng() * 2.7, phase = rng() * TAU;
+      const grav = .095 + rng() * .15, wind = rng(), drag = 2.1 + rng() * 1.1;
+      const color = i % 6 === 0 ? mixRgb(PEARL, GOLD, .3) : mixRgb(AMBER, GOLD, rng());
+      point(vx, vy, 1, life, color, 4, 0, 0, 2.4 + rng() * 3.0, grav, drag, 0, wind, phase);
+      if (i % 16 === 0) {
+        for (let j = 0; j < 10; j++) {
+          point(vx, vy, j / 10, life, color, 0, 0, 0, 1.65, grav, drag, .62, wind, phase);
+        }
+      }
+    }
+    return new Float32Array(points);
+  }
+
   // Later acts have distinctive silhouettes and avoid duplicating the dense
   // opening shell's expensive particle cloud for every small firework.
   if (pattern) {
-    const longFall = pattern === 'willow';
-    const count = Math.round(50 + radius * (longFall ? 650 : 510));
-    const denseTrail = longFall ? 17 : pattern === 'ring' ? 4 : pattern === 'palm' ? 14 : 10;
-    const trailSpan = longFall ? 1.6 : pattern === 'ring' ? .2 : .65;
-    point(0, 0, 1, .4, shell, 3, 0, 0, 54, 0, 2.6, 0, rng(), rng() * TAU);
+    const longFall = pattern === 'willow' || pattern === 'waterfall';
+    const isWaterfall = pattern === 'waterfall';
+    const isCrossette = pattern === 'crossette';
+    const isCrispShape = pattern === 'ring' || pattern === 'doubleRing' || pattern === 'heart' || pattern === 'star' || pattern === 'flower';
+    const isSaturn = pattern === 'saturn';
+    const count = Math.round(54 + radius * (longFall ? 640 : isCrispShape ? 560 : 500));
+    const denseTrail = longFall ? 16 : isCrispShape ? 5 : pattern === 'palm' ? 14 : isCrossette ? 11 : pattern === 'spiral' ? 9 : 8;
+    const trailSpan = isWaterfall ? 1.85 : longFall ? 1.6 : isCrispShape ? .26 : isCrossette ? .55 : .68;
+    point(0, 0, 1, .42, shell, 3, 0, 0, isWaterfall ? 34 : 56, 0, 2.6, 0, rng(), rng() * TAU);
     for (let i = 0; i < count; i++) {
       const [vx, vy] = rayVector(pattern, i, count, rng);
       const wind = rng(), phase = rng() * TAU;
-      const life = longFall ? 3.8 + rng() * 1.2 : 2 + rng() * 1.25;
-      const grav = longFall ? .19 + rng() * .1 : pattern === 'ring' ? .045 + .035 * rng() : .08 + .09 * rng();
-      const drag = pattern === 'ring' ? 2.4 : 1.8 + rng() * 1.2;
-      const color = i % 8 === 0 ? mixRgb(shell, PEARL, .45) : shell;
+      const life = isWaterfall ? 4.4 + rng() * 1.1 : longFall ? 3.8 + rng() * 1.2 : 2.15 + rng() * 1.3;
+      const grav = isWaterfall
+        ? .22 + rng() * .11
+        : longFall
+          ? .19 + rng() * .1
+          : isCrispShape
+            ? .048 + .042 * rng()
+            : isSaturn
+              ? .06 + .045 * rng()
+              : .08 + .09 * rng();
+      const drag = isCrispShape ? 2.5 : isWaterfall ? 1.55 + rng() * .6 : 1.8 + rng() * 1.1;
+      const color = isSaturn && i % 9 < 4
+        ? mixRgb(PEARL, shell, .45)
+        : i % 8 === 0
+          ? mixRgb(shell, PEARL, .45)
+          : shell;
       const spark = pattern === 'crackle' ? 4 : 0;
       for (let j = 0; j < denseTrail; j++) {
         const tail = j / denseTrail;
-        point(vx, vy, tail, life, color, spark, 0, 0, 2.4 + tail * 1.3, grav, drag, trailSpan, wind, phase);
+        point(vx, vy, tail, life, color, spark, 0, 0, (isWaterfall ? 2.6 : 2.3) + tail * 1.35, grav, drag, trailSpan, wind, phase);
       }
-      point(vx, vy, 1, life, color, pattern === 'ring' ? 1 : i % 3 ? spark : 2,
-        0, 0, 4 + 2.0 * rng(), grav, drag, trailSpan, wind, phase);
+      point(vx, vy, 1, life, color, isCrispShape ? (i % 4 ? 1 : 2) : (i % 3 ? spark : 2),
+        0, 0, (isWaterfall ? 4.6 : 4.1) + 2.1 * rng(), grav, drag, trailSpan, wind, phase);
+
+      // Crossette comets split mid-flight into a fanning shower of secondary embers.
+      if (isCrossette && i % 4 === 0) {
+        const splitAt = .58 + rng() * .55;
+        for (let s = -2; s <= 2; s++) {
+          point(vx, vy, 1, splitAt + 1.9 + rng() * .7, mixRgb(shell, GOLD, .5), 5,
+            s * .038 + (rng() - .5) * .014, splitAt, 4.2 + rng() * 2.2,
+            grav + .05, drag, 0, wind, phase + s * 1.4);
+        }
+      }
+      // Waterfall streams sprout extra twinkling droplets on their way down.
+      if (isWaterfall && i % 3 === 0) {
+        point(vx, vy, 1, life + .25, mixRgb(GOLD, PEARL, .35), 4, 0, 0, 4.5 + rng() * 2.4, grav + .04, drag, 0, wind, phase + 2.1);
+      }
     }
     for (let layer = 0; layer < colors.length; layer++) {
-      const r = .25 + layer * .22;
-      const count = 50 + 16 * layer;
-      for (let i = 0; i < count; i++) {
-        const a = TAU * (i + rng() * .35) / count;
+      const r = .24 + layer * .20;
+      const innerCount = 46 + 14 * layer;
+      for (let i = 0; i < innerCount; i++) {
+        const a = TAU * (i + rng() * .35) / innerCount;
         point(Math.cos(a) * r, Math.sin(a) * r, 1, 2.4 + rng() * 1.2, colors[layer],
-          i % 3 ? 1 : 2, 0, 0, 5 + rng() * 2, .055, 2.8, .15, rng(), rng() * TAU);
+          i % 3 ? 1 : 2, 0, 0, 4.8 + rng() * 2, .055, 2.8, .15, rng(), rng() * TAU);
       }
     }
     return new Float32Array(points);
@@ -284,9 +405,21 @@ export function animateSky(canvas, backdrop, onTime = () => {}) {
       return b;
     }
     const quad=buffer(new Float32Array([-1,-1,1,-1,-1,1,1,1]));
+    // Reuse GPU vertex buffers for repeated pattern/color/size combinations so a
+    // 6.5-minute gala with 200+ cues loads fast and stays light on VRAM.
+    const bufferCache=new Map();
     const shells=cues.map((cue,index)=>{
-      const data=constellation(cue,index);
-      return {cue,points:buffer(data),count:data.length/STRIDE};
+      const [,,,radius,shell,colors,,,pattern]=cue;
+      const key=pattern
+        ? `${pattern}|${Math.round(radius*16)}|${shell.join(",")}|${colors.map(c=>c.join(",")).join(";")}|${index%2}`
+        : `hero|${index}`;
+      let entry=bufferCache.get(key);
+      if(!entry){
+        const data=constellation(cue,index);
+        entry={points:buffer(data),count:data.length/STRIDE};
+        bufferCache.set(key,entry);
+      }
+      return {cue,points:entry.points,count:entry.count};
     });
     const launchData=[];
     const launchCount=36;
