@@ -11,17 +11,47 @@ export default function Home() {
 
   useEffect(() => {
     const audio = createFireworkAudio(cues);
+    const bgm = new Audio("/race-with-life.m4a");
+    bgm.loop = true;
+    bgm.preload = "auto";
+    // The track is mastered loud (RMS ~0.35), so keep it balanced under booms and crackles.
+    bgm.volume = 0.36;
+    bgm.setAttribute("playsinline", "");
+    let disposed = false;
+
+    const startMusic = async () => {
+      if (disposed || document.hidden) return false;
+      if (!bgm.paused) return true;
+      try {
+        await bgm.play();
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
     const gestures = ["pointerdown", "touchstart", "click", "keydown"];
     const attach = () => gestures.forEach(name => window.addEventListener(name, unlock, { passive: true }));
     const detach = () => gestures.forEach(name => window.removeEventListener(name, unlock));
     const unlock = async () => {
-      if (await audio.enable()) detach();
+      if (disposed) return;
+      const [sfxReady, musicReady] = await Promise.all([audio.enable(), startMusic()]);
+      if (sfxReady && musicReady) detach();
     };
     const onVisibility = async () => {
-      if (!document.hidden && !audio.isRunning() && !(await audio.enable())) attach();
+      if (disposed) return;
+      if (document.hidden) {
+        bgm.pause();
+        return;
+      }
+      const [sfxReady, musicReady] = await Promise.all([
+        audio.isRunning() ? true : audio.enable(),
+        startMusic(),
+      ]);
+      if (!sfxReady || !musicReady) attach();
     };
-    // Try to start audio immediately on load; if blocked by browser autoplay
-    // policy, the first interaction anywhere unlocks it without showing a button.
+    // Try to start music and firework SFX immediately on load; if blocked by
+    // autoplay policy, the first interaction anywhere unlocks both seamlessly.
     attach();
     unlock();
     document.addEventListener("visibilitychange", onVisibility);
@@ -31,8 +61,12 @@ export default function Home() {
       audio.tick(t);
     });
     return () => {
-      gestures.forEach(name => window.removeEventListener(name, unlock));
+      disposed = true;
+      detach();
       document.removeEventListener("visibilitychange", onVisibility);
+      bgm.pause();
+      bgm.removeAttribute("src");
+      bgm.load();
       stop();
       audio.close();
     };

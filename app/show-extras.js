@@ -163,11 +163,12 @@ export function createFireworkAudio(cues, onStatus = () => {}) {
       if (type === "boom") {
         const impact = Math.sin(2 * Math.PI * (67 * t - 8 * t * t)) * .62 * Math.exp(-t * 6);
         const tail = (low * 3.1 + middle * .6 + noise * .25) * Math.exp(-t * 2.7);
-        data[i] = Math.tanh((impact + tail) * 1.5) * Math.min(1, t * 1200);
+        data[i] = Math.tanh((impact + tail) * 1.55) * Math.min(1, t * 1200);
       } else if (type === "launch") {
-        data[i] = (noise - middle * .76) * .5 * Math.sin(Math.PI * Math.min(1, t / seconds)) ** 2;
+        data[i] = (noise - middle * .76) * .56 * Math.sin(Math.PI * Math.min(1, t / seconds)) ** 2;
       } else {
-        data[i] = (noise - middle * .7) * snap * 1.1 * Math.exp(-t * 1.2);
+        if (Math.random() < .006) snap = Math.max(snap, Math.random());
+        data[i] = Math.tanh((noise - middle * .65) * snap * 1.95 * Math.exp(-t * 1.05));
       }
     }
     return buffer;
@@ -218,8 +219,8 @@ export function createFireworkAudio(cues, onStatus = () => {}) {
     master = audio.createGain();
     master.gain.value = 0;
     const limiter = audio.createDynamicsCompressor();
-    limiter.threshold.value = -10;
-    limiter.ratio.value = 4;
+    limiter.threshold.value = -6;
+    limiter.ratio.value = 3.5;
     master.connect(limiter).connect(audio.destination);
     audio.onstatechange = () => {
       if (enabled && audio.state === "interrupted") {
@@ -249,7 +250,7 @@ export function createFireworkAudio(cues, onStatus = () => {}) {
       enabled = true;
       const at = audio.currentTime;
       master.gain.cancelScheduledValues(at);
-      master.gain.setValueAtTime(.88, at);
+      master.gain.setValueAtTime(.96, at);
       // Start a real audio source before awaiting the resume promise. Safari's
       // user activation may expire at the asynchronous boundary.
       const resumed = audio.resume();
@@ -308,9 +309,12 @@ export function createFireworkAudio(cues, onStatus = () => {}) {
       const volume = Math.min(1, .35 + weight * 1.2 + bursts.length * .035);
       const at = audio.currentTime + .025;
       play(boom, at, volume, 1.15 - weight * .85 + Math.random() * .12, x);
-      play(crackle, at + .10, .32 + volume * .38, .83 + Math.random() * .25, x);
-      if (weight > .3 || bursts.some(event => event.pattern === "crackle")) {
-        play(crackle, at + .45, volume * .42, .66 + Math.random() * .20, x);
+      play(crackle, at + .10, .40 + volume * .42, .83 + Math.random() * .25, x);
+      if (weight > .28 || bursts.some(event => event.pattern === "crackle" || event.pattern === "willow")) {
+        play(crackle, at + .48, volume * .48, .66 + Math.random() * .20, x);
+      }
+      if (weight > .35 || bursts.some(event => event.pattern === "willow")) {
+        play(crackle, at + 1.05, volume * .34, .58 + Math.random() * .16, x);
       }
     },
     close() {
