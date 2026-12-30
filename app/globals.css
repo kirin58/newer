@@ -30,8 +30,3 @@ body { overflow: hidden; }
 .fireworks { z-index: 1; }
 
 .drones { z-index: 2; }
-.sound-controls { position: absolute; right: 16px; bottom: 16px; z-index: 3; max-width: calc(100% - 32px); }
-.sound-actions { display: flex; justify-content: flex-end; gap: 6px; }
-.sound-error { margin: 0 0 6px; color: #ffe1c6; background: #0c0c13de; border-radius: 6px; padding: 7px; font: 12px system-ui, sans-serif; }
-.sound-toggle { color: #f4e9dc; background: #0c0c13b3; border: 1px solid #ffffff27; padding: 8px 13px; border-radius: 12px; font: 12px system-ui, sans-serif; cursor: pointer; }
-.sound-toggle:hover, .sound-toggle:focus-visible { border-color: #ffffff80; }

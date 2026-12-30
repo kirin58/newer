@@ -201,6 +201,15 @@ export function createFireworkAudio(cues, onStatus = () => {}) {
     playConfirmation();
     return true;
   }
+  function unlockHardware() {
+    // Playing a tiny silent sample inside a gesture unlocks Web Audio on iOS Safari
+    // without triggering an artificial explosion on page load.
+    const buffer = audio.createBuffer(1, 1, audio.sampleRate);
+    const source = audio.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audio.destination);
+    source.start(0);
+  }
   function initialize() {
     if (audio) return true;
     const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -223,7 +232,7 @@ export function createFireworkAudio(cues, onStatus = () => {}) {
     launch = sample(.75, "launch");
     return true;
   }
-  async function enable() {
+  async function enable({ confirm = false } = {}) {
     if (closed) return false;
     if (isRunning()) return true;
     unlockError = "";
@@ -244,7 +253,8 @@ export function createFireworkAudio(cues, onStatus = () => {}) {
       // Start a real audio source before awaiting the resume promise. Safari's
       // user activation may expire at the asynchronous boundary.
       const resumed = audio.resume();
-      playConfirmation();
+      if (confirm) playConfirmation();
+      else unlockHardware();
       await resumed;
       if (!isRunning()) {
         unlockError = "Sound is paused by the browser. Tap Enable sound to retry.";
@@ -273,14 +283,17 @@ export function createFireworkAudio(cues, onStatus = () => {}) {
   return {
     enable,
     checkSound,
+    isRunning,
     toggle() { return isRunning() ? disable() : enable(); },
     tick(t) {
       const previous = lastTime;
       lastTime = t;
-      if (!isRunning() || previous === null) return;
-      const elapsed = (t - previous + SHOW_PERIOD) % SHOW_PERIOD;
+      if (!isRunning()) return;
+      const isStart = previous === null && t < .25;
+      if (previous === null && !isStart) return;
+      const elapsed = isStart ? t : (t - previous + SHOW_PERIOD) % SHOW_PERIOD;
       // Handle a slow rendering frame without firing a backlog of old explosions.
-      const windowStart = elapsed > 2.5 ? (t - .45 + SHOW_PERIOD) % SHOW_PERIOD : previous;
+      const windowStart = isStart ? -1e-6 : elapsed > 2.5 ? (t - .45 + SHOW_PERIOD) % SHOW_PERIOD : previous;
       const crossed = events.filter(event => windowStart <= t
         ? event.t > windowStart && event.t <= t : event.t > windowStart || event.t <= t);
       if (!crossed.length) return;
