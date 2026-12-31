@@ -251,6 +251,42 @@ for (let i = 0; i < 28; i++) {
   );
 }
 
+// Synchronized bridge-wide salvos punctuate the existing acts. Alternate the
+// upper crown with a lower fan so each layer remains distinct as they overlap.
+function layeredSalvo(time, outerColor, centerColor, accentColor) {
+  mirror(time, .36, .42, .15, outerColor, 'chrysanthemum', {
+    originDistance: .38, speed: 1.1, duration: 1.15,
+  });
+  mirror(time + .28, .19, .29, .19, outerColor, 'doubleRing', {
+    core: [accentColor], speed: .98, duration: 1.65,
+  });
+  add(time + .60, .50, .24, .27, centerColor, 'chrysanthemum', {
+    core: [accentColor, pearl], speed: .88,
+  });
+  mirror(time + .95, .30, .64, .10, pearl, 'palm', {
+    originDistance: .13, speed: 1.30, duration: 1.0,
+  });
+}
+
+layeredSalvo(24.1, icy, gold, rose);
+layeredSalvo(100.2, coral, pearl, rose);
+layeredSalvo(184.0, emerald, gold, violet);
+layeredSalvo(267.8, aqua, violet, lemon);
+layeredSalvo(355.7, rose, gold, emerald);
+
+// A double-tier golden barrage around the central finale shell. The smaller
+// breaks move out across the water and leave the final crown room to fall.
+for (let i = 0; i < 5; i++) {
+  const x = .12 + .19 * i;
+  const stagger = Math.abs(i - 2) * .24;
+  add(380.0 + stagger, x, .54, .115, pearl, 'palm', {
+    origin: x, speed: 1.35, duration: 1.1,
+  });
+  add(382.75 + stagger, x, .69, .09, amber, 'crackle', {
+    secondary: true, speed: 1.4,
+  });
+}
+
 export const galaCues = cues.sort((a, b) => a[0] - b[0]);
 
 // Projection spreads low and small shells over the bridge on wide displays,

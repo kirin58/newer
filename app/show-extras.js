@@ -13,7 +13,7 @@ export function createDrones(canvas) {
   mask.height = 180;
   const m = mask.getContext("2d", { willReadFrequently: true });
 
-  function formation(label, color, draw) {
+  function formation(label, color, draw, motion = "") {
     m.clearRect(0, 0, mask.width, mask.height);
     m.fillStyle = m.strokeStyle = "white";
     m.lineWidth = 13;
@@ -37,7 +37,7 @@ export function createDrones(canvas) {
     }
     // Match drones in spatial order so the formations can morph with short flight paths.
     points.sort((a, b) => a.x - b.x || a.y - b.y);
-    return { points, color };
+    return { points, color, graphic: Boolean(draw), motion };
   }
   const forms = [
     formation("HAPPY NEW YEAR", "#8ce7ff"),
@@ -48,7 +48,7 @@ export function createDrones(canvas) {
       c.bezierCurveTo(100, 65, 300, -15, 360, 58);
       c.bezierCurveTo(420, -15, 620, 65, 360, 159);
       c.stroke();
-    }),
+    }, "heart"),
     formation("HELLO 2027", "#89ffe2"),
     formation("", "#ffd275", c => {
       for (let n = 0; n < 3; n++) {
@@ -67,6 +67,53 @@ export function createDrones(canvas) {
         c.stroke();
       }
     }),
+    formation("", "#eaa3ff", c => {
+      // Butterfly with four curved wing panels, body and curled antennae.
+      c.lineWidth = 8;
+      for (const side of [-1, 1]) {
+        c.save();
+        c.translate(360, 94);
+        c.scale(side, 1);
+        c.beginPath();
+        c.moveTo(3, 0);
+        c.bezierCurveTo(68, -104, 224, -90, 175, -23);
+        c.bezierCurveTo(142, 12, 59, 14, 3, 0);
+        c.moveTo(3, 0);
+        c.bezierCurveTo(160, -5, 169, 89, 77, 67);
+        c.bezierCurveTo(37, 57, 21, 12, 3, 0);
+        c.moveTo(15, -31);
+        c.quadraticCurveTo(29, -73, 60, -74);
+        c.stroke();
+        c.beginPath();
+        c.ellipse(105, -33, 23, 15, -.35, 0, Math.PI * 2);
+        c.stroke();
+        c.restore();
+      }
+      c.beginPath();
+      c.ellipse(360, 94, 6, 36, 0, 0, Math.PI * 2);
+      c.fill();
+    }, "butterfly"),
+    formation("", "#ffd68c", c => {
+      // A banded planet framed by two tilted orbital rings and a small moon.
+      c.lineWidth = 8;
+      c.beginPath();
+      c.arc(360, 90, 64, 0, Math.PI * 2);
+      c.stroke();
+      for (const y of [57, 90, 123]) {
+        const dx = Math.sqrt(64 ** 2 - (y - 90) ** 2);
+        c.beginPath();
+        c.moveTo(360 - dx, y);
+        c.quadraticCurveTo(360, y + 15, 360 + dx, y);
+        c.stroke();
+      }
+      c.beginPath();
+      c.ellipse(360, 90, 170, 30, -.20, 0, Math.PI * 2);
+      c.ellipse(360, 90, 190, 44, -.20, 0, Math.PI * 2);
+      c.stroke();
+      c.beginPath();
+      c.arc(586, 53, 13, 0, Math.PI * 2);
+      c.fill();
+    }, "saturn"),
     formation("NEW BEGINNINGS", "#cfadff"),
     formation("", "#89ddff", c => {
       // Two expansive fans of illuminated drones arranged in curved rays.
@@ -79,7 +126,38 @@ export function createDrones(canvas) {
         c.quadraticCurveTo(endX * .8 + 72, 108, endX, 154 - Math.abs(Math.sin(a)) * 135);
         c.stroke();
       }
-    }),
+    }, "fan"),
+    formation("", "#ff91bb", c => {
+      // Five lotus petals along a mirrored curved base.
+      c.lineWidth = 9;
+      for (let i = -2; i <= 2; i++) {
+        const x = 360 + i * 105;
+        const y = 17 + Math.abs(i) * 28;
+        c.beginPath();
+        c.moveTo(360, 149);
+        c.quadraticCurveTo(x - 65, y + 36, x, y);
+        c.quadraticCurveTo(x + 65, y + 36, 360, 149);
+        c.stroke();
+      }
+      c.beginPath();
+      c.moveTo(160, 158);
+      c.quadraticCurveTo(360, 178, 560, 158);
+      c.stroke();
+    }, "lotus"),
+    formation("", "#9dfbce", c => {
+      // A flowing horizontal infinity symbol.
+      c.lineWidth = 14;
+      c.beginPath();
+      for (let i = 0; i <= 160; i++) {
+        const a = i / 160 * Math.PI * 2;
+        const x = 360 + 233 * Math.sin(a);
+        const y = 90 + 114 * Math.sin(a) * Math.cos(a);
+        if (i === 0) c.moveTo(x, y);
+        else c.lineTo(x, y);
+      }
+      c.closePath();
+      c.stroke();
+    }, "infinity"),
     formation("MAKE A WISH", "#ffb4a5"),
     formation("2027", "#ffd275"),
   ];
@@ -102,8 +180,39 @@ export function createDrones(canvas) {
   }
 
   let width = 0, height = 0;
-  // Cycle smoothly 4 times across the 6.5-minute show (~10.8s per formation).
-  const dronePeriod = SHOW_PERIOD / 4;
+  function pose(point, motion, t) {
+    const x = point.x - 360, y = point.y - 90;
+    if (motion === "heart") {
+      const pulse = 1 + .045 * Math.sin(t * 2.9);
+      return [x * pulse, y * pulse];
+    }
+    if (motion === "butterfly") {
+      const wing = Math.max(0, Math.abs(x) - 8);
+      return [
+        Math.sign(x) * (Math.abs(x) - wing * (.23 - .23 * Math.cos(t * 3.6))),
+        y + wing * .11 * Math.sin(t * 3.6),
+      ];
+    }
+    if (motion === "saturn" && Math.hypot(x - 226, y + 37) <= 15) {
+      const orbit = t * .92 - .72;
+      return [x - 226 + 230 * Math.cos(orbit), y + 37 + 69 * Math.sin(orbit)];
+    }
+    if (motion === "lotus") {
+      // Keep the curved base still as the petals open around it.
+      const heightAboveBase = Math.max(0, 59 - y);
+      const openness = .84 + .16 * Math.sin(t * 1.35);
+      return [x * (1 - (1 - openness) * smooth(heightAboveBase / 65)), y + heightAboveBase * (1 - openness) * .22];
+    }
+    if (motion === "fan") {
+      const spread = .92 + .08 * Math.sin(t * 1.6);
+      return [x * (1 - (1 - spread) * smooth((64 - y) / 130)), y];
+    }
+    if (motion === "infinity") return [x, y + 8 * Math.sin(t * 2.4 + x * .019) * smooth(Math.abs(x) / 45)];
+    // Keep lettering, numbers, the stars and the planet itself rigid.
+    return [x, y];
+  }
+  // Give the new motifs ample hold time while maintaining continuous flight.
+  const dronePeriod = SHOW_PERIOD / 3;
   const interval = dronePeriod / forms.length;
   return t => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -121,27 +230,43 @@ export function createDrones(canvas) {
     const current = forms[index];
     const next = forms[(index + 1) % forms.length];
     const age = localT % interval;
-    const progress = smooth((age - interval + 2.2) / 2.2);
-    // Leave the central sky open for the largest fireworks.
-    const size = Math.min(width * .90 / 720, height * .21 / 180);
-    const origin = (width - 720 * size) / 2;
-    const top = height * .015;
+    const progress = smooth((age - interval + 3.6) / 3.6);
+    const phase = 2 * Math.PI * localT / dronePeriod;
+    const flight = Math.sin(progress * Math.PI);
+    const figure = (current.graphic ? 1 - progress : 0) + (next.graphic ? progress : 0);
+    const size = Math.min(width * .8 / 720, height * .17 / 180)
+      * (1 + .18 * figure);
+    const span = Math.max(0, width / 2 - size * (360 - 36 * figure) - 5);
+    const cx = width / 2 + Math.min(span, width * .18) * Math.sin(phase * 3);
+    const cy = height * (.185 - .035 * Math.cos(phase * 4) + .15 * flight + .08 * figure);
+    const flying = motion => motion === "butterfly";
+    const banking = (flying(current.motion) ? 1 - progress : 0) + (flying(next.motion) ? progress : 0);
+    const tilt = .09 * banking * Math.sin(phase * 8);
+    const cos = Math.cos(tilt), sin = Math.sin(tilt);
     const diameter = Math.max(3, 9 * size);
     for (let i = 0; i < count; i++) {
       const a = current.targets[i], b = next.targets[i];
       const stagger = smooth(progress + Math.sin(i * 2.17) * progress * (1 - progress) * .34);
-      const x = origin + (a.x + (b.x - a.x) * stagger) * size;
-      const y = top + (a.y + (b.y - a.y) * stagger + Math.sin(Math.PI * stagger) * Math.sin(i * .78) * 20) * size;
-      ctx.globalAlpha = .95 + .05 * Math.sin(t * 3.5 + i);
+      const [ax, ay] = pose(a, current.motion, t);
+      const [bx, by] = pose(b, next.motion, t);
+      const u = ax + (bx - ax) * stagger;
+      const v = ay + (by - ay) * stagger;
+      // Staggered spirals separate the flights before they converge on the next glyph.
+      const angle = 6.283 * (i / count * 2 + stagger) + (i % 3) * 2.094;
+      const orbit = Math.sin(Math.PI * stagger) * (.55 + .45 * Math.sin(i * 3.72));
+      const dx = u * (1 - .48 * flight) + 142 * orbit * Math.cos(angle);
+      const dy = v + 115 * orbit * Math.sin(angle);
+      const x = cx + size * (dx * cos - dy * sin);
+      const y = cy + size * (dy * cos + dx * sin);
+      ctx.globalAlpha = .83 + .17 * Math.sin(phase * 35 - u * .022);
       ctx.drawImage(stagger < .5 ? current.sprite : next.sprite, x - diameter / 2, y - diameter / 2, diameter, diameter);
     }
     ctx.globalAlpha = 1;
   };
 }
 
-export function createFireworkAudio(cues, onStatus = () => {}) {
+export function createFireworkAudio(cues) {
   let audio, master, lastTime = null, enabled = false, closed = false;
-  let unlockError = "";
   let boom, crackle, launch;
   const events = cues.flatMap(cue => {
     const [time, x, , strength, , , secondary, , pattern, , flight = 3.42] = cue;
@@ -191,20 +316,6 @@ export function createFireworkAudio(cues, onStatus = () => {}) {
     source.start(at);
   }
   const isRunning = () => !closed && enabled && audio?.state === "running";
-  function report() {
-    if (isRunning()) unlockError = "";
-    onStatus(Boolean(isRunning()), unlockError);
-  }
-  function playConfirmation() {
-    const at = audio.currentTime;
-    play(boom, at + .015, .75, .98);
-    play(crackle, at + .11, .42, 1);
-  }
-  function checkSound() {
-    if (!isRunning()) return false;
-    playConfirmation();
-    return true;
-  }
   function unlockHardware() {
     // Playing a tiny silent sample inside a gesture unlocks Web Audio on iOS Safari
     // without triggering an artificial explosion on page load.
@@ -225,29 +336,20 @@ export function createFireworkAudio(cues, onStatus = () => {}) {
     limiter.threshold.value = -6;
     limiter.ratio.value = 3.5;
     master.connect(limiter).connect(audio.destination);
-    audio.onstatechange = () => {
-      if (enabled && audio.state === "interrupted") {
-        unlockError = "Sound was interrupted. Tap Enable sound to resume.";
-      }
-      report();
-    };
     boom = sample(1.75, "boom");
     crackle = sample(1.8, "crackle");
     launch = sample(.75, "launch");
     return true;
   }
-  async function enable({ confirm = false } = {}) {
+  async function enable() {
     if (closed) return false;
     if (isRunning()) return true;
-    unlockError = "";
     try {
       // Safari can route a playback audio session to the device's media output.
       if (navigator.audioSession) {
         try { navigator.audioSession.type = "playback"; } catch {}
       }
       if (!initialize()) {
-        unlockError = "Sound is unavailable in this browser.";
-        report();
         return false;
       }
       enabled = true;
@@ -257,36 +359,27 @@ export function createFireworkAudio(cues, onStatus = () => {}) {
       // Start a real audio source before awaiting the resume promise. Safari's
       // user activation may expire at the asynchronous boundary.
       const resumed = audio.resume();
-      if (confirm) playConfirmation();
-      else unlockHardware();
+      unlockHardware();
       await resumed;
       if (!isRunning()) {
-        unlockError = "Sound is paused by the browser. Tap Enable sound to retry.";
-        report();
         return false;
       }
-      report();
       return true;
     } catch (error) {
       enabled = false;
-      unlockError = "Could not start sound. Tap Enable sound to retry.";
       console.warn("Firework sound could not start", error);
-      report();
       return false;
     }
   }
   function disable() {
     enabled = false;
-    unlockError = "";
     const now = audio.currentTime;
     master.gain.cancelScheduledValues(now);
     master.gain.setTargetAtTime(0, now, .025);
-    report();
     return false;
   }
   return {
     enable,
-    checkSound,
     isRunning,
     toggle() { return isRunning() ? disable() : enable(); },
     tick(t) {
