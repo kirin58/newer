@@ -1,4 +1,4 @@
-import { SHOW_PERIOD, galaCues, rayVector, stagePosition } from './gala-score';
+import { SHOW_PERIOD, darknessAt, galaCues, rayVector, stagePosition } from './gala-score';
 
 const TAU = Math.PI * 2;
 const palettes = [
@@ -293,8 +293,8 @@ export function animateSky(canvas, backdrop, onTime = () => {}) {
     const dt = lastTime ? (now - lastTime) / 1000 : 0;
     lastTime = now;
     elapsed += dt;
-    const t=elapsed%SHOW_PERIOD;
-    onTime(t);
+    const t=Math.min(elapsed,SHOW_PERIOD);
+    onTime(t,darknessAt(elapsed));
     shells=shellData.map(shell=>{
       let age=t-shell.start;
       if(age< -shell.launchDuration) age+=SHOW_PERIOD;

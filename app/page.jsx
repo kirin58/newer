@@ -8,6 +8,7 @@ export default function Home() {
   const canvasRef = useRef(null);
   const backdropRef = useRef(null);
   const droneRef = useRef(null);
+  const curtainRef = useRef(null);
 
   useEffect(() => {
     const audio = createFireworkAudio(cues);
@@ -56,9 +57,15 @@ export default function Home() {
     unlock();
     document.addEventListener("visibilitychange", onVisibility);
     const drones = createDrones(droneRef.current);
-    const stop = animateSky(canvasRef.current, backdropRef.current, t => {
+    let lastDarkness = -1;
+    const stop = animateSky(canvasRef.current, backdropRef.current, (t, darkness) => {
       drones(t);
       audio.tick(t);
+      if (darkness !== lastDarkness) {
+        lastDarkness = darkness;
+        curtainRef.current.style.opacity = String(darkness);
+        bgm.volume = 0.42 * (1 - darkness);
+      }
     });
     return () => {
       disposed = true;
@@ -77,6 +84,7 @@ export default function Home() {
       <canvas ref={backdropRef} className="landscape" aria-hidden="true" />
       <canvas ref={canvasRef} className="fireworks" aria-hidden="true" />
       <canvas ref={droneRef} className="drones" aria-hidden="true" />
+      <div ref={curtainRef} className="curtain" aria-hidden="true" />
     </main>
   );
 }

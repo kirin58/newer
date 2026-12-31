@@ -30,3 +30,11 @@ body { overflow: hidden; }
 .fireworks { z-index: 1; }
 
 .drones { z-index: 2; }
+.curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}

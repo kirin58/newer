@@ -1,5 +1,13 @@
 // Shared stage score. All distances are fractions of the available sky.
 export const SHOW_PERIOD = 390; // 6 minutes 30 seconds grand showcase
+export const FADE_SECONDS = 4.5; // gradual fade to black after the last shell dies
+
+// The last shell (382.2s, 4s ascent, ~4.75s of scaled fall at .62 speed) ends
+// right at SHOW_PERIOD. Hold the clock there while the scene fades to black.
+export function darknessAt(elapsed) {
+  const p = Math.max(0, Math.min(1, (elapsed - SHOW_PERIOD) / FADE_SECONDS));
+  return p * p * (3 - 2 * p);
+}
 const TAU = Math.PI * 2;
 const gold = [1, .84, .61], amber = [1, .64, .31];
 const rose = [1, .30, .52], icy = [.34, .68, 1];

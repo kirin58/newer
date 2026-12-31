@@ -1,6 +1,6 @@
 import { quadVertex, terrainFragment, sparkVertex, sparkFragment, blurFragment, compositeFragment } from "./sky-shaders";
 import { animateSky as canvasFallback } from "./sky-fallback";
-import { SHOW_PERIOD, galaCues, rayVector, stagePosition } from "./gala-score";
+import { SHOW_PERIOD, darknessAt, galaCues, rayVector, stagePosition } from "./gala-score";
 
 const TAU = Math.PI * 2;
 const PERIOD = SHOW_PERIOD;
@@ -486,8 +486,8 @@ export function animateSky(canvas, backdrop, onTime = () => {}) {
       if(disposed||document.hidden||fallbackStop) return;
       if(previous) time+=(now-previous)/1000;
       previous=now;
-      const t=time%PERIOD;
-      onTime(t);
+      const t=Math.min(time,PERIOD);
+      onTime(t,darknessAt(time));
       const radiusScale=Math.min(width,height*.95);
       const left=[0,0,0], right=[0,0,0];
       gl.bindFramebuffer(gl.FRAMEBUFFER,sparks.fbo);
